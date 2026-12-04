@@ -280,7 +280,6 @@
     const previousButton = document.querySelector("#photo-previous");
     const nextButton = document.querySelector("#photo-next");
     const previewContainer = document.querySelector("#gallery-previews");
-    const thumbnailList = document.querySelector("#thumbnail-list");
     const lightbox = document.querySelector("#lightbox");
     const lightboxImage = document.querySelector("#lightbox-image");
     const lightboxCount = document.querySelector("#lightbox-count");
@@ -288,6 +287,7 @@
     const lightboxPrevious = document.querySelector("#lightbox-previous");
     const lightboxNext = document.querySelector("#lightbox-next");
     const closeButton = document.querySelector("#close-lightbox");
+    galleryBento.querySelector(".gallery-all-overlay")?.remove();
 
     const images = Array.isArray(property.property_images) ? property.property_images : [];
     const photos = images
@@ -299,7 +299,6 @@
 
     let activeIndex = 0;
     let previousFocus = null;
-    let thumbnailButtons = [];
     const imageUrl = (photo) => repository.publicImageUrl(photo.storage_path);
     const photoLabel = (photo) => hasValue(photo.alt_text) ? photo.alt_text : property.title;
 
@@ -327,11 +326,6 @@
         lightboxCaption.textContent = hasValue(photo.alt_text) ? photo.alt_text : "";
         lightboxCaption.hidden = !hasValue(photo.alt_text);
       }
-      thumbnailButtons.forEach((button, buttonIndex) => {
-        const isCurrent = buttonIndex === activeIndex;
-        button.setAttribute("aria-pressed", String(isCurrent));
-        if (isCurrent) button.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-      });
     };
 
     const closeLightbox = () => {
@@ -372,7 +366,6 @@
       previousButton.hidden = true;
       nextButton.hidden = true;
       previewContainer.hidden = true;
-      thumbnailList.hidden = true;
       return;
     }
 
@@ -382,16 +375,19 @@
     mainPhotoButton.hidden = false;
     previousButton.hidden = photos.length < 2;
     nextButton.hidden = photos.length < 2;
-    thumbnailList.hidden = false;
-    thumbnailList.dataset.count = String(photos.length);
     previewContainer.replaceChildren();
-    thumbnailList.replaceChildren();
 
     const previews = photos.slice(1, 4);
+    const previewPositions = previews.length === 3
+      ? ["top", "bottom-left", "bottom-right"]
+      : previews.length === 2
+        ? ["left", "right"]
+        : ["single"];
     previewContainer.dataset.count = String(previews.length);
     previews.forEach((photo, previewIndex) => {
       const preview = document.createElement("div");
       preview.className = "gallery-preview";
+      preview.dataset.position = previewPositions[previewIndex];
       const imageButton = document.createElement("button");
       imageButton.className = "gallery-preview-button";
       imageButton.type = "button";
@@ -409,44 +405,17 @@
         openLightbox();
       });
       preview.append(imageButton);
-
-      if (previewIndex === previews.length - 1 && photos.length > 1) {
-        const allButton = document.createElement("button");
-        allButton.type = "button";
-        allButton.className = "gallery-all-overlay";
-        allButton.textContent = `Ver todas as ${photos.length} fotos`;
-        allButton.addEventListener("click", openLightbox);
-        preview.append(allButton);
-      }
       previewContainer.append(preview);
     });
     previewContainer.hidden = previews.length === 0;
-    thumbnailButtons = photos.map((photo, index) => {
-      const button = document.createElement("button");
-      button.className = "thumbnail-button";
-      button.type = "button";
-      button.setAttribute("aria-label", `Mostrar fotografia ${index + 1}`);
-      button.setAttribute("aria-pressed", "false");
-      if (index === photos.length - 1 && photos.length > 1) {
-        button.classList.add("thumbnail-button--view-all");
-        button.dataset.viewAllLabel = `Ver todas as fotos (${photos.length})`;
-        button.setAttribute("aria-label", `Ver todas as fotos (${photos.length})`);
-      }
-      const image = document.createElement("img");
-      image.src = imageUrl(photo);
-      image.alt = "";
-      image.loading = "lazy";
-      image.addEventListener("error", () => {
-        button.hidden = true;
-      }, { once: true });
-      button.append(image);
-      button.addEventListener("click", () => {
-        showPhoto(index);
-        openLightbox();
-      });
-      thumbnailList.append(button);
-      return button;
-    });
+    if (photos.length > 1) {
+      const allButton = document.createElement("button");
+      allButton.type = "button";
+      allButton.className = "gallery-all-overlay";
+      allButton.textContent = `Ver todas as ${photos.length} fotos`;
+      allButton.addEventListener("click", openLightbox);
+      galleryBento.append(allButton);
+    }
 
     mainPhoto.addEventListener("error", () => {
       mainPhoto.hidden = true;
@@ -482,7 +451,6 @@
       if (event.key === "ArrowLeft") changePhoto(-1);
       if (event.key === "ArrowRight") changePhoto(1);
     });
-    bindSwipe(document.querySelector("#gallery-swipe"));
     bindSwipe(document.querySelector("#lightbox-swipe"));
     showPhoto(0);
   }
