@@ -409,7 +409,7 @@
     const privateAddress = Array.isArray(privateAddressRow)
       ? privateAddressRow[0] || {}
       : privateAddressRow || {};
-    ["postal_code", "address", "street_number", "complement"].forEach((name) => {
+    ["owner_name", "postal_code", "address", "street_number", "complement"].forEach((name) => {
       form.elements.namedItem(name).value = privateAddress[name] || "";
     });
     const selectedFeatures = new Set(property.features || []);
@@ -464,6 +464,7 @@
       city: String(values.get("city") || "").trim() || null,
       neighborhood: String(values.get("neighborhood") || "").trim() || null,
       private_address: {
+        owner_name: String(values.get("owner_name") || "").trim() || null,
         postal_code: String(values.get("postal_code") || "").trim() || null,
         address: String(values.get("address") || "").trim() || null,
         street_number: String(values.get("street_number") || "").trim() || null,
